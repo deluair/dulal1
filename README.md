@@ -23,7 +23,7 @@ Non-fork public repositories authored under [github.com/deluair](https://github.
 ### Core Quantitative, Trade, and Policy Engines
 
 - [hidalgo](https://github.com/deluair/hidalgo) — Rust + PyO3 economic complexity engine (Balassa RCA, Hidalgo–Hausmann ECI/PCI eigenvector solver, product proximity, and density), verified against TradeWeave's published rankings.
-- [opensam](https://github.com/deluair/opensam) — Clean-room MIT-licensed US regional Input-Output and Social Accounting Matrix (SAM) toolkit on public federal accounts (BEA, BLS, Census, EPA), with gravity RPCs, multi-county MRIO, 90% uncertainty quantification, Federal Reserve `SR 26-2`-aligned validation gates, Web Studio, and MCP server.
+- [opensam](https://github.com/deluair/opensam) — Clean-room MIT-licensed US regional Input-Output and Social Accounting Matrix (SAM) toolkit on public federal accounts (BEA, BLS, Census, EPA), with gravity RPCs, multi-county MRIO, 90% uncertainty quantification, Federal Reserve [SR 26-2](https://www.federalreserve.gov/supervisionreg/srletters/SR2602.htm) (eff. `2026-04-17`) validation gates, Web Studio, and MCP server.
 - [supply-chain-atlas](https://github.com/deluair/supply-chain-atlas) — Product bill-of-materials value-chain tracer pairing measured UN Comtrade bilateral flows with evidence-graded component recipes.
 - [arec530-trade-policy-lab](https://github.com/deluair/arec530-trade-policy-lab) ([live app](https://deluair.github.io/arec530-trade-policy-lab/)) — Interactive partial-equilibrium trade-policy lab covering tariffs, quotas, TRQs, export subsidies, small/large-country welfare accounting, and the 2018 China–US soybean tariff case on UN Comtrade HS 1201.
 
@@ -75,7 +75,8 @@ CHECK_LIVE_URLS=1 bash scripts/verify.sh
 Repository layout:
 
 - [README.md](README.md) — Public profile, verified platform catalog, and empirical benchmark summary.
-- [scripts/verify.sh](scripts/verify.sh) — Executable local verification gate with offline hygiene checks and optional parallel live HTTPS link probing.
+- [scripts/verify.sh](scripts/verify.sh) — Executable local verification gate coordinating syntax, lint, unit tests, offline hygiene, allowlist checks, and optional parallel live HTTPS link probing.
+- [scripts/profile_audit.py](scripts/profile_audit.py) — Zero-dependency Python 3 standard-library audit engine shared by `verify.sh` and the test suite (CommonMark fence parsing, link/fragment validation, public-allowlist enforcement, privacy/secret scanning, and hosted-CI detection).
 - [tests/test_profile_repo.py](tests/test_profile_repo.py) — Automated `unittest` suite validating Markdown structure, Mermaid syntax, canonical and relative links, public-repository allowlist safety, empirical honesty, privacy/path/secret hygiene, and zero billable hosted CI workflows.
 
 ## Profiles
