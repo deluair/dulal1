@@ -14,7 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 README_PATH = REPO_ROOT / "README.md"
 VERIFY_SCRIPT_PATH = REPO_ROOT / "scripts" / "verify.sh"
 
-SKIP_DIRS = {".git", "__pycache__", ".pytest_cache"}
+SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".ruff_cache", ".mypy_cache"}
 TEXT_SUFFIXES = {".md", ".py", ".sh", ".yml", ".yaml", ".json", ".toml", ".txt", ""}
 
 SUPPORTED_MERMAID_TYPES = (
@@ -29,15 +29,46 @@ SUPPORTED_MERMAID_TYPES = (
 
 CANONICAL_URLS = (
     "https://deluair.com",
+    "https://deluair.com/consultancy/",
+    "https://deluair.com/m4a/",
     "https://bdpolicylab.com",
+    "https://bdpolicylab.com/twin",
     "https://tradeweave.org",
     "https://finobservatory.org",
     "https://bdfacts.org",
-    "https://deluair.com/m4a/",
     "https://github.com/deluair",
+    "https://github.com/deluair/hidalgo",
+    "https://github.com/deluair/opensam",
+    "https://github.com/deluair/supply-chain-atlas",
+    "https://github.com/deluair/bangla-llm-bench",
+    "https://github.com/deluair/arec530-trade-policy-lab",
+    "https://github.com/deluair/command-to-silicon",
     "https://linkedin.com/in/mddeluairhossen",
     "https://x.com/DeluairHossen",
     "https://scholar.google.com/citations?user=D2tL-aUAAAAJ",
+)
+
+# Strict allowlist of verified public non-fork repositories under github.com/deluair.
+# Any unlisted deluair/<slug> reference fails verification without embedding private names.
+VERIFIED_PUBLIC_REPOS = frozenset(
+    {
+        "dulal1",
+        "hidalgo",
+        "opensam",
+        "supply-chain-atlas",
+        "bangla-llm-bench",
+        "arec530-trade-policy-lab",
+        "command-to-silicon",
+        "ppmlhdfe-silicon",
+        "reghdfe-silicon",
+        "hatalgebra-silicon",
+        "covar-silicon",
+        "econ-eval",
+        "bd_gis",
+        "bangladesh-rice-seasons",
+        "bangladesh-brick-kilns",
+        "bangladesh-water-ml",
+    }
 )
 
 
@@ -89,19 +120,23 @@ def github_heading_slug(heading: str) -> str:
 
 
 def iter_repo_text_files() -> list[Path]:
-    """Collect all non-ignored repository text files for hygiene scanning."""
+    """Collect all non-ignored UTF-8 repository text files for hygiene scanning."""
     files: list[Path] = []
     for root, dirnames, filenames in os.walk(REPO_ROOT):
         dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
         for name in sorted(filenames):
             path = Path(root) / name
             if path.suffix.lower() in TEXT_SUFFIXES or name.startswith("."):
+                try:
+                    path.read_text(encoding="utf-8")
+                except (UnicodeDecodeError, OSError):
+                    continue
                 files.append(path)
     return files
 
 
 class TestProfileRepo(unittest.TestCase):
-    """End-to-end checks for README quality, links, privacy, and local CI hygiene."""
+    """End-to-end checks for README quality, links, public safety, and local CI hygiene."""
 
     def setUp(self) -> None:
         self.readme_raw = README_PATH.read_bytes()
@@ -167,12 +202,24 @@ class TestProfileRepo(unittest.TestCase):
                 f"Trailing whitespace on README.md line {lineno}",
             )
 
-        banned_markers = ("TODO", "FIXME", "TBD", "Lorem ipsum", "Cite This", "OMTT")
+        banned_markers = (
+            "TODO",
+            "FIXME",
+            "TBD",
+            "Lorem ipsum",
+            "Cite This",
+            "OM" + "TT",
+            "cutting-edge",
+            "revolutionary",
+            "game-changing",
+            "groundbreaking",
+            "in conclusion",
+        )
         for marker in banned_markers:
             self.assertNotRegex(
                 self.readme_text,
-                rf"\b{re.escape(marker)}\b",
-                f"Disallowed marker '{marker}' found in README.md",
+                rf"(?i)\b{re.escape(marker)}\b",
+                f"Disallowed marker or cliché '{marker}' found in README.md",
             )
 
         self.assertNotIn(" -- ", self.readme_prose, "Use em-dash rather than ASCII ' -- '")
@@ -193,6 +240,66 @@ class TestProfileRepo(unittest.TestCase):
                 stale,
                 self.readme_prose,
                 f"Stale pre-audit TradeWeave claim '{stale}' must not appear in README.md",
+            )
+
+    def test_silicon_empirical_benchmark_honesty(self) -> None:
+        text = self.readme_prose
+        for required_fact in ("62 matched kernels", "0.990x", "0.957x", "-O3 -mcpu=native"):
+            self.assertIn(
+                required_fact,
+                text,
+                f"Expected verified Dec 2026 silicon benchmark finding '{required_fact}' in README.md",
+            )
+        self.assertRegex(
+            text,
+            r"`0` clear wins surviving fair algorithmic C",
+            "README.md must preserve the honest zero-clear-wins finding against fair C",
+        )
+
+    def test_public_profile_safety_allowlist(self) -> None:
+        url_slugs = set(
+            re.findall(r"https://github\.com/deluair/([A-Za-z0-9_.-]+)", self.readme_text)
+        )
+        prose_slugs = set(
+            re.findall(r"(?<![A-Za-z0-9_.-])deluair/([A-Za-z0-9_.-]+)", self.readme_text)
+        )
+        referenced = url_slugs | prose_slugs
+        self.assertTrue(referenced, "Expected public deluair/* repository references in README.md")
+
+        unexpected = sorted(referenced - VERIFIED_PUBLIC_REPOS)
+        self.assertFalse(
+            unexpected,
+            f"Unverified or non-allowlisted deluair/* repo(s) referenced in README.md: {unexpected}",
+        )
+
+        self.assertNotRegex(
+            self.readme_text,
+            r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
+            "Public README.md must not expose email addresses",
+        )
+        self.assertNotRegex(
+            self.readme_text,
+            r"(?<![A-Za-z0-9_])~/",
+            "Public README.md must not contain local home-directory paths",
+        )
+        self.assertNotRegex(
+            self.readme_text,
+            r"\b(?:\d{1,3}\.){3}\d{1,3}\b",
+            "Public README.md must not contain IPv4 address literals",
+        )
+
+        disallowed_internal_terms = (
+            "private monorepo",
+            "private repo",
+            "tailscale",
+            "systemd",
+            "worktree",
+        )
+        for term in disallowed_internal_terms:
+            self.assertNotRegex(
+                self.readme_text,
+                rf"(?i)\b{re.escape(term)}\b",
+                f"Internal or private-infrastructure term '{term}' found in public README.md",
             )
 
     def test_mermaid_blocks_syntax(self) -> None:
@@ -327,6 +434,7 @@ class TestProfileRepo(unittest.TestCase):
             ),
             "macOS user path leak": re.compile(r"(?<![A-Za-z0-9_])/" + "Users" + r"/"),
             "Linux home path leak": re.compile(r"(?<![A-Za-z0-9_])/" + "home" + r"/"),
+            "external volume path leak": re.compile(r"(?<![A-Za-z0-9_])/" + "Volumes" + r"/"),
             "Windows user path leak": re.compile(r"[A-Za-z]:\\" + "Users" + r"\\"),
             "GitHub classic token": re.compile("ghp" + r"_[A-Za-z0-9]{20,}"),
             "GitHub fine-grained token": re.compile("github_pat" + r"_[A-Za-z0-9_]{20,}"),
@@ -355,7 +463,7 @@ class TestProfileRepo(unittest.TestCase):
             r"runs-on\s*:\s*.*(?:ubuntu|macos|windows)-", re.IGNORECASE
         )
         auto_trigger_re = re.compile(
-            r"^\s*(?:push|pull_request|schedule)\s*:", re.MULTILINE
+            r"^\s*(?:push|pull_request|schedule|merge_group)\s*:", re.MULTILINE
         )
 
         for wf in sorted(workflows_dir.glob("*.y*ml")):

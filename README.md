@@ -1,49 +1,53 @@
 # Md Deluair Hossen, Ph.D.
 
-International trade economist, former central-bank regulator, strategist, and engineer. Post-doctoral research associate at the University of Tennessee, Knoxville; previously Deputy Director and Assistant Director (Financial Intelligence Unit) at Bangladesh Bank.
+International trade economist, former central-bank regulator, quantitative systems architect, and strategist. Post-doctoral research associate at the University of Tennessee, Knoxville; previously Deputy Director (banking regulation and macro-prudential surveillance) and Assistant Director (Financial Intelligence Unit) at Bangladesh Bank (2013–2021).
 
-My work sits at the intersection of international trade, macro-financial risk, public policy, applied econometrics, and open-source software engineering. I build and operate primary-source analytical platforms and zero-dependency econometric engines.
+My work sits at the intersection of international trade, macro-financial risk, public policy, applied econometrics, and open-source quantitative systems. I build and operate primary-source analytical platforms and zero-dependency econometric engines where every published figure traces back to official agency releases or reproducible open code.
 
 ## Flagship Platforms
 
-All platform descriptions and coverage figures below were verified against their primary repositories and live endpoints on `2026-12-24`.
+All platform coverage figures and endpoints below were verified live against their primary sites on `2026-12-25`.
 
 | Platform | Domain | Scope |
 | --- | --- | --- |
-| [BDPolicyLab](https://bdpolicylab.com) | Bangladesh policy | Independent AI-augmented policy think tank featuring a sourced Bangladesh national government digital twin (`/twin`), policy advisor, fiscal/budget diagnostics, and sector analyses (banking, energy, health, labor, climate). |
-| [TradeWeave](https://tradeweave.org) | International trade | Bilateral trade analytics on CEPII BACI (`1996-2024`, 29-year HS96 core; 5,115 HS96 codes and 6,636 HS96-HS22 catalogue codes; 226 ECI reporters in 2024) with economic complexity (ECI/PCI), tariffs, commodities, maritime chokepoints, and a public SQL console and API. |
-| [FinObservatory](https://finobservatory.org) | Financial economics | Open financial-risk observatory covering banking crises, sovereign debt and spreads, central banks, credit cycles, bank stress analytics, and Bangladesh banking supervision. |
-| [Medicare for All Evidence](https://deluair.com/m4a/) | US health economics | Independent evidence base on US universal coverage and single payer: reconciled cost estimates, provider payment, private insurance, financing, and law grounded in primary sources. |
-| [BDFacts](https://bdfacts.org) | Bangladesh open data | Free, Bangla, place-first public-good platform for Bangladesh's 64 districts and 8 divisions (no ads, no login, no paywall). |
-| [deluair.com](https://deluair.com) | Personal hub | Portfolio hub, [résumé](https://deluair.com/resume), [blog](https://deluair.com/blog/), [Python coding practice](https://deluair.com/coding/), [Global Atlas](https://deluair.com/atlas), [Country Dossier](https://deluair.com/dossier), and [live service status](https://deluair.com/status). |
+| [BDPolicyLab](https://bdpolicylab.com) | Bangladesh policy | Independent policy research lab and sovereign national government digital twin ([`/twin`](https://bdpolicylab.com/twin)), fiscal and budget diagnostics, policy models, and sector analyses (banking, energy, health, labor, climate) traced to Bangladesh Bank, BBS, Ministry of Finance, NBR, EPB, and international primary releases. |
+| [TradeWeave](https://tradeweave.org) | International trade | Global bilateral trade and complexity analytics on CEPII BACI (`1996–2024`, 29-year HS96 core; 5,115 HS96 codes and 6,636 HS96–HS22 catalogue codes; 226 ECI reporters in 2024), covering ECI/PCI, US effective tariffs, EU CBAM, maritime chokepoints, and gravity replication workbenches. |
+| [FinObservatory](https://finobservatory.org) | Financial economics | Open banking, systemic-risk, and macro-financial observatory covering 4,891 historical crisis events (`1800–2025`), 4,199 scored insured US banks (`2026Q3`), 242 country profiles, sovereign debt, credit cycles, cross-border banking, and Bangladesh banking supervision. |
+| [BDFacts](https://bdfacts.org) | Bangladesh open data | Free, Bangla, place-first civic open-data portal covering all 64 districts and 8 divisions of Bangladesh—prices, public services, geography, and livelihoods with source and date attribution (no ads, login, or paywall). |
+| [deluair.com](https://deluair.com) & [One-Man Consultancy](https://deluair.com/consultancy/) | Personal site & advisory | Independent quantitative advisory across trade, macro-financial risk, policy modeling, AI compute, and energy, alongside [résumé](https://deluair.com/resume), [blog](https://deluair.com/blog/), [Medicare for All Evidence](https://deluair.com/m4a/), [Global Atlas](https://deluair.com/atlas), [Country Dossier](https://deluair.com/dossier), [Python coding practice](https://deluair.com/coding/), and [service status](https://deluair.com/status). |
 
 ## Selected Open-Source Repositories
 
-Non-fork public repositories authored under [github.com/deluair](https://github.com/deluair) (verified `2026-12-24`):
+Non-fork public repositories authored under [github.com/deluair](https://github.com/deluair) (`82` non-fork public repositories verified `2026-12-25`):
 
-### Econometrics, Trade, and Systems Software
+### Core Quantitative, Trade, and Policy Engines
 
-- [hidalgo](https://github.com/deluair/hidalgo) — Rust economic-complexity kernels (ECI, PCI, proximity, density) with PyO3 Python bindings, verified against TradeWeave rankings.
-- [opensam](https://github.com/deluair/opensam) — Clean-room MIT-licensed US regional Input-Output and Social Accounting Matrix (SAM) engine on public federal accounts (BEA, BLS, Census, EPA) with gravity RPCs, multi-county MRIO, 90% uncertainty quantification, Web Studio, and MCP server.
-- [command-to-silicon](https://github.com/deluair/command-to-silicon) — Entry point to 69 public `*-silicon` repositories (verified `2026-12-24`) implementing raw Apple Silicon ARM64+NEON machine-code econometric, trade, finance, health, and energy kernels with zero libc/libm imports, including [ppmlhdfe-silicon](https://github.com/deluair/ppmlhdfe-silicon) (structural gravity PPML-HDFE) and [reghdfe-silicon](https://github.com/deluair/reghdfe-silicon) (high-dimensional fixed effects).
-- [supply-chain-atlas](https://github.com/deluair/supply-chain-atlas) — Product bill-of-materials value-chain tracing pairing measured UN Comtrade flows with evidence-graded component recipes.
+- [hidalgo](https://github.com/deluair/hidalgo) — Rust + PyO3 economic complexity engine (Balassa RCA, Hidalgo–Hausmann ECI/PCI eigenvector solver, product proximity, and density), verified against TradeWeave's published rankings.
+- [opensam](https://github.com/deluair/opensam) — Clean-room MIT-licensed US regional Input-Output and Social Accounting Matrix (SAM) toolkit on public federal accounts (BEA, BLS, Census, EPA), with gravity RPCs, multi-county MRIO, 90% uncertainty quantification, Web Studio, and MCP server.
+- [supply-chain-atlas](https://github.com/deluair/supply-chain-atlas) — Product bill-of-materials value-chain tracer pairing measured UN Comtrade bilateral flows with evidence-graded component recipes.
+- [arec530-trade-policy-lab](https://github.com/deluair/arec530-trade-policy-lab) ([live app](https://deluair.github.io/arec530-trade-policy-lab/)) — Interactive partial-equilibrium trade-policy lab covering tariffs, quotas, TRQs, export subsidies, small/large-country welfare accounting, and the 2018 China–US soybean tariff case on UN Comtrade HS 1201.
 
-### Benchmarks, Geospatial, and Teaching
+### Apple Silicon ARM64+NEON Econometric & Quantitative Suite
 
-- [bangla-llm-bench](https://github.com/deluair/bangla-llm-bench) — Paired English and Bengali LLM accuracy benchmark and per-token cost measurement.
-- [econ-eval](https://github.com/deluair/econ-eval) — CI-backed, neutral-judge benchmark evaluating LLMs on economics, trade, and policy tasks.
+- [command-to-silicon](https://github.com/deluair/command-to-silicon) — Entry point to `69` public `*-silicon` repositories (verified `2026-12-25`: `command-to-silicon` plus `68` domain kernels across econometrics, trade, quantitative finance, banking risk, health economics, and energy markets), including [ppmlhdfe-silicon](https://github.com/deluair/ppmlhdfe-silicon) (structural gravity PPML-HDFE), [reghdfe-silicon](https://github.com/deluair/reghdfe-silicon) (high-dimensional fixed effects), [hatalgebra-silicon](https://github.com/deluair/hatalgebra-silicon) (Dekle–Eaton–Kortum and Caliendo–Parro trade counterfactuals), and [covar-silicon](https://github.com/deluair/covar-silicon) (CoVaR, SRISK, and Eisenberg–Noe clearing). Each kernel emits a standalone signed ARM64+NEON Mach-O executable (~16–35 KiB, zero `libc`/`libm` imports) directly from Python's standard library and validates FP64 numerical parity against reference solvers.
+- **Empirical benchmark verdict (Dec 2026):** Across **62 matched kernels**, a controlled head-to-head audit against fair, algorithmically matched `-O3 -mcpu=native` LLVM C found **parity**: median **`0.990x`**, geometric mean **`0.957x`**, and **`0` clear wins surviving fair algorithmic C**. Against interpreted Python/Stata stacks, bare native binaries eliminate substantial startup, wrapper, and allocation overhead; against fair `-O3 -mcpu=native` C, modern compiler auto-vectorization already saturates Apple Silicon pipelines, showing that durable performance gains come from algorithmic redesign and memory-layout discipline rather than hand-encoding assembly over an unchanged algorithm.
+
+### Benchmarks and Geospatial Research
+
+- [bangla-llm-bench](https://github.com/deluair/bangla-llm-bench) — Paired English and Bengali LLM accuracy benchmark and per-token cost measurement across MMLU, Belebele, MGSM, and Bangladesh exams.
+- [econ-eval](https://github.com/deluair/econ-eval) — Reproducible neutral-judge benchmark evaluating LLMs on applied economics, trade, policy writing, and quantitative coding tasks.
 - [bd_gis](https://github.com/deluair/bd_gis) — 40-year Google Earth Engine geospatial analysis of Sylhet haor wetlands (water classification, flood mapping, river erosion, and change detection).
-- [bangladesh-rice-seasons](https://github.com/deluair/bangladesh-rice-seasons) — 20 m Sentinel-1 mapping of Aus, Aman, and Boro rice across Bangladesh (2017, 2022, 2023), aggregated to districts and upazilas and checked against BBS.
-- [arec530-trade-policy-lab](https://github.com/deluair/arec530-trade-policy-lab) — Interactive trade-policy lab covering tariffs, quotas, TRQs, export subsidies, and the 2018 soybean tariff case.
+- [bangladesh-rice-seasons](https://github.com/deluair/bangladesh-rice-seasons) — 20 m Sentinel-1 mapping of Aus, Aman, and Boro rice across Bangladesh (`2017, 2022, 2023`), aggregated to districts and upazilas and checked against BBS.
+- [bangladesh-brick-kilns](https://github.com/deluair/bangladesh-brick-kilns) & [bangladesh-water-ml](https://github.com/deluair/bangladesh-water-ml) — Open satellite computer-vision pipelines for annual Bangladesh brick-kiln censuses (Sentinel-2) and cross-border river / Sentinel-1 flood mapping.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    DATA["Primary Public Data (CEPII BACI, WB, IMF, BB, BBS, CMS, FRED)"]
-    PLATFORMS["Flagship Platforms (BDPolicyLab, TradeWeave, FinObservatory, M4A, BDFacts)"]
-    KERNELS["Open-Source Engines (hidalgo, opensam, ARM64 Silicon Kernels, GIS, Evals)"]
-    HUB["Personal Hub (deluair.com)"]
+    DATA["Primary Public Data (CEPII BACI, WB, IMF, BB, BBS, BEA, FDIC, FRED)"]
+    PLATFORMS["Public Platforms (BDPolicyLab, TradeWeave, FinObservatory, BDFacts)"]
+    KERNELS["Open-Source Engines (hidalgo, opensam, Supply-Chain Atlas, ARM64 Silicon Suite, Evals, GIS)"]
+    HUB["Personal Site & Advisory (deluair.com, Consultancy, M4A Evidence)"]
     PROFILE["Public Profile Index (deluair/dulal1)"]
 
     DATA --> PLATFORMS
@@ -57,25 +61,26 @@ flowchart LR
 
 ## Verification
 
-This repository uses zero external dependencies (Python 3 standard library and Bash) and zero hosted GitHub Actions workflows. All verification runs locally via `scripts/verify.sh`:
+This repository uses zero external runtime dependencies (Python 3 standard library and Bash) and zero hosted GitHub Actions workflows. All verification runs locally via `scripts/verify.sh`:
 
 ```bash
-# Fast deterministic offline audit (syntax, style, tests, links, Mermaid, privacy/CI checks)
+# Fast deterministic offline audit (syntax, lint, tests, allowlist, Mermaid, privacy/CI checks)
 bash scripts/verify.sh
 
-# Optional live HTTP reachability audit for external URLs in README.md
+# Full live HTTPS reachability audit for every external URL in README.md
 CHECK_LIVE_URLS=1 bash scripts/verify.sh
 ```
 
 Repository layout:
 
-- [README.md](README.md) — Public profile and portfolio index.
-- [scripts/verify.sh](scripts/verify.sh) — Executable local verification gate.
-- [tests/test_profile_repo.py](tests/test_profile_repo.py) — Automated `unittest` suite checking Markdown structure, Mermaid syntax, canonical and relative links, identity guardrails, privacy/path/secret hygiene, and zero billable hosted CI workflows.
+- [README.md](README.md) — Public profile, verified platform catalog, and empirical benchmark summary.
+- [scripts/verify.sh](scripts/verify.sh) — Executable local verification gate with offline hygiene checks and optional parallel live HTTPS link probing.
+- [tests/test_profile_repo.py](tests/test_profile_repo.py) — Automated `unittest` suite validating Markdown structure, Mermaid syntax, canonical and relative links, public-repository allowlist safety, empirical honesty, privacy/path/secret hygiene, and zero billable hosted CI workflows.
 
 ## Profiles
 
 - Website: [deluair.com](https://deluair.com)
+- Advisory: [deluair.com/consultancy](https://deluair.com/consultancy/)
 - GitHub: [github.com/deluair](https://github.com/deluair)
 - Google Scholar: [Publications](https://scholar.google.com/citations?user=D2tL-aUAAAAJ)
 - LinkedIn: [linkedin.com/in/mddeluairhossen](https://linkedin.com/in/mddeluairhossen)
@@ -83,6 +88,6 @@ Repository layout:
 
 ## Scope and Limitations
 
-- **GitHub profile auto-rendering:** GitHub displays a profile README automatically on a user overview page only from a public repository matching the active username (`deluair/deluair`). Because `deluair/deluair` is a private personal monorepo, `deluair/dulal1` (retaining the legacy username slug) serves as a standalone public portfolio index rather than an auto-rendered overview banner.
-- **Upstream freshness:** Platform data vintages, route counts, and repository totals evolve independently on their live hosts and upstream repositories. Figures stated here carry their `2026-12-24` verification date and defer to each platform's own manifest or data ledger.
+- **GitHub profile auto-rendering:** GitHub displays a profile README automatically on a user overview page only from a public repository matching the active handle. Retaining the legacy `dulal1` slug, `deluair/dulal1` operates as a standalone, verification-gated public portfolio index.
+- **Upstream freshness:** Platform data vintages, coverage counts, and repository totals evolve independently on their live hosts and upstream repositories. Figures stated here carry their `2026-12-25` verification date and defer to each platform's own manifest or data documentation.
 - **Offline vs. live link checks:** Default verification runs offline for speed and determinism; verifying live HTTP responses requires setting `CHECK_LIVE_URLS=1`.
