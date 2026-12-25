@@ -10,7 +10,7 @@ All platform coverage figures and endpoints below were verified live against the
 
 | Platform | Domain | Scope |
 | --- | --- | --- |
-| [BDPolicyLab](https://bdpolicylab.com) | Bangladesh policy | Independent policy research lab and sovereign national government digital twin ([`/twin`](https://bdpolicylab.com/twin)), fiscal and budget diagnostics, policy models, and sector analyses (banking, energy, health, labor, climate) traced to Bangladesh Bank, BBS, Ministry of Finance, NBR, EPB, and international primary releases. |
+| [BDPolicyLab](https://bdpolicylab.com) | Bangladesh policy | Independent policy research lab and national government digital twin (GovTwin, [`/twin`](https://bdpolicylab.com/twin)), fiscal and budget diagnostics, policy models, and sector analyses (banking, energy, health, labor, climate) traced to Bangladesh Bank, BBS, Ministry of Finance, NBR, EPB, and international primary releases. |
 | [TradeWeave](https://tradeweave.org) | International trade | Global bilateral trade and complexity analytics on CEPII BACI (`1996–2024`, 29-year HS96 core; 5,115 HS96 codes and 6,636 HS96–HS22 catalogue codes; 226 ECI reporters in 2024), covering ECI/PCI, US effective tariffs, EU CBAM, maritime chokepoints, and gravity replication workbenches. |
 | [FinObservatory](https://finobservatory.org) | Financial economics | Open banking, systemic-risk, and macro-financial observatory covering 4,891 historical crisis events (`1800–2025`), 4,199 scored insured US banks (`2026Q3`), 242 country profiles, sovereign debt, credit cycles, cross-border banking, and Bangladesh banking supervision. |
 | [BDFacts](https://bdfacts.org) | Bangladesh open data | Free, Bangla, place-first civic open-data portal covering all 64 districts and 8 divisions of Bangladesh—prices, public services, geography, and livelihoods with source and date attribution (no ads, login, or paywall). |
@@ -29,16 +29,17 @@ Non-fork public repositories authored under [github.com/deluair](https://github.
 
 ### Apple Silicon ARM64+NEON Econometric & Quantitative Suite
 
-- [command-to-silicon](https://github.com/deluair/command-to-silicon) — Entry point to `69` public `*-silicon` repositories (verified `2026-12-25`: `command-to-silicon` plus `68` domain kernels across econometrics, trade, quantitative finance, banking risk, health economics, and energy markets), including [ppmlhdfe-silicon](https://github.com/deluair/ppmlhdfe-silicon) (structural gravity PPML-HDFE), [reghdfe-silicon](https://github.com/deluair/reghdfe-silicon) (high-dimensional fixed effects), [hatalgebra-silicon](https://github.com/deluair/hatalgebra-silicon) (Dekle–Eaton–Kortum and Caliendo–Parro trade counterfactuals), and [covar-silicon](https://github.com/deluair/covar-silicon) (CoVaR, SRISK, and Eisenberg–Noe clearing). Each kernel emits a standalone signed ARM64+NEON Mach-O executable (~16–35 KiB, zero `libc`/`libm` imports) directly from Python's standard library and validates FP64 numerical parity against reference solvers.
+- [command-to-silicon](https://github.com/deluair/command-to-silicon) — Entry point to `69` public `*-silicon` repositories (verified `2026-12-25`: `command-to-silicon`'s `3` core kernels plus `68` domain repositories—`71` kernels across econometrics, trade, quantitative finance, banking risk, health economics, and energy markets), including [ppmlhdfe-silicon](https://github.com/deluair/ppmlhdfe-silicon) (structural gravity PPML-HDFE), [reghdfe-silicon](https://github.com/deluair/reghdfe-silicon) (high-dimensional fixed effects), [hatalgebra-silicon](https://github.com/deluair/hatalgebra-silicon) (Dekle–Eaton–Kortum and Caliendo–Parro trade counterfactuals), and [covar-silicon](https://github.com/deluair/covar-silicon) (CoVaR, SRISK, and Eisenberg–Noe clearing). Each kernel emits a standalone signed ARM64+NEON Mach-O executable (~16–35 KiB, zero `libc`/`libm` imports) directly from Python's standard library and validates FP64 numerical parity against reference solvers.
 - **Empirical benchmark verdict (Dec 2026):** Across **62 matched kernels**, a controlled head-to-head audit against fair, algorithmically matched `-O3 -mcpu=native` LLVM C found **parity**: median **`0.990x`**, geometric mean **`0.957x`**, and **`0` clear wins surviving fair algorithmic C**. Against interpreted Python/Stata stacks, bare native binaries eliminate substantial startup, wrapper, and allocation overhead; against fair `-O3 -mcpu=native` C, modern compiler auto-vectorization already saturates Apple Silicon pipelines, showing that durable performance gains come from algorithmic redesign and memory-layout discipline rather than hand-encoding assembly over an unchanged algorithm.
 
-### Benchmarks and Geospatial Research
+### Benchmarks, Geospatial, and Archival Research
 
 - [bangla-llm-bench](https://github.com/deluair/bangla-llm-bench) — Paired English and Bengali LLM accuracy benchmark and per-token cost measurement across MMLU, Belebele, MGSM, and Bangladesh exams.
 - [econ-eval](https://github.com/deluair/econ-eval) — Reproducible neutral-judge benchmark evaluating LLMs on applied economics, trade, policy writing, and quantitative coding tasks.
-- [bd_gis](https://github.com/deluair/bd_gis) — 40-year Google Earth Engine geospatial analysis of Sylhet haor wetlands (water classification, flood mapping, river erosion, and change detection).
+- [bd_gis](https://github.com/deluair/bd_gis) — National-, division-, and district-scope Google Earth Engine geospatial platform for Bangladesh (satellite records back to 1975; 28 Earth Engine modules plus survey/census ground-truth validation across water, flooding, river morphology, land cover, air quality, climate, agriculture, coastal change, and Sylhet haor wetlands).
 - [bangladesh-rice-seasons](https://github.com/deluair/bangladesh-rice-seasons) — 20 m Sentinel-1 mapping of Aus, Aman, and Boro rice across Bangladesh (`2017, 2022, 2023`), aggregated to districts and upazilas and checked against BBS.
 - [bangladesh-brick-kilns](https://github.com/deluair/bangladesh-brick-kilns) & [bangladesh-water-ml](https://github.com/deluair/bangladesh-water-ml) — Open satellite computer-vision pipelines for annual Bangladesh brick-kiln censuses (Sentinel-2) and cross-border river / Sentinel-1 flood mapping.
+- [bangladesh-1971-names](https://github.com/deluair/bangladesh-1971-names) — Self-hosted village-level 1971 casualty-archive toolkit extracted from BDFacts (Bangla offline-first intake, append-only SHA-256 hash chain, HMAC-sealed editorial records, anti-double-counting hierarchical bounds, NSUM Wilson 95% CIs, and Chapman/Sekar–Deming capture-recapture MSE).
 
 ## Architecture
 
@@ -46,7 +47,7 @@ Non-fork public repositories authored under [github.com/deluair](https://github.
 flowchart LR
     DATA["Primary Public Data (CEPII BACI, WB, IMF, BB, BBS, BEA, FDIC, FRED)"]
     PLATFORMS["Public Platforms (BDPolicyLab, TradeWeave, FinObservatory, BDFacts)"]
-    KERNELS["Open-Source Engines (hidalgo, opensam, Supply-Chain Atlas, ARM64 Silicon Suite, Evals, GIS)"]
+    KERNELS["Open-Source Engines (hidalgo, opensam, Supply-Chain Atlas, ARM64 Silicon Suite, Evals, GIS, 1971 Archive)"]
     HUB["Personal Site & Advisory (deluair.com, Consultancy, M4A Evidence)"]
     PROFILE["Public Profile Index (deluair/dulal1)"]
 

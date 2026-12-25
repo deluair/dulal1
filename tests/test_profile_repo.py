@@ -43,6 +43,7 @@ CANONICAL_URLS = (
     "https://github.com/deluair/bangla-llm-bench",
     "https://github.com/deluair/arec530-trade-policy-lab",
     "https://github.com/deluair/command-to-silicon",
+    "https://github.com/deluair/bangladesh-1971-names",
     "https://linkedin.com/in/mddeluairhossen",
     "https://x.com/DeluairHossen",
     "https://scholar.google.com/citations?user=D2tL-aUAAAAJ",
@@ -68,6 +69,7 @@ VERIFIED_PUBLIC_REPOS = frozenset(
         "bangladesh-rice-seasons",
         "bangladesh-brick-kilns",
         "bangladesh-water-ml",
+        "bangladesh-1971-names",
     }
 )
 
@@ -291,7 +293,8 @@ class TestProfileRepo(unittest.TestCase):
         disallowed_internal_terms = (
             "private monorepo",
             "private repo",
-            "tailscale",
+            "tail" + "scale",
+            "ovh" + ".us",
             "systemd",
             "worktree",
         )
@@ -306,7 +309,7 @@ class TestProfileRepo(unittest.TestCase):
         blocks = extract_fenced_blocks(self.readme_text, "mermaid")
         self.assertGreaterEqual(len(blocks), 1, "README.md must include a Mermaid diagram")
 
-        node_def_re = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]*\[(.+)\]")
+        node_def_re = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]*\[([^\]]+)\]")
         html_tag_re = re.compile(r"<\s*/?\s*(?:br|b|i|span|div|p|strong|em)\b", re.IGNORECASE)
 
         for idx, block in enumerate(blocks, start=1):
@@ -416,6 +419,11 @@ class TestProfileRepo(unittest.TestCase):
                     3,
                     f"Markdown table #{table_count} must have header, divider, and data rows",
                 )
+                self.assertRegex(
+                    table_lines[1],
+                    r"^\|(?:\s*:?-{3,}:?\s*\|)+$",
+                    f"Malformed Markdown divider row in table #{table_count}: {table_lines[1]}",
+                )
                 col_counts = [len([c for c in row.strip("|").split("|")]) for row in table_lines]
                 self.assertEqual(
                     len(set(col_counts)),
@@ -436,12 +444,17 @@ class TestProfileRepo(unittest.TestCase):
             "Linux home path leak": re.compile(r"(?<![A-Za-z0-9_])/" + "home" + r"/"),
             "external volume path leak": re.compile(r"(?<![A-Za-z0-9_])/" + "Volumes" + r"/"),
             "Windows user path leak": re.compile(r"[A-Za-z]:\\" + "Users" + r"\\"),
+            "mesh VPN keyword leak": re.compile(r"\b" + "tail" + r"scale\b", re.IGNORECASE),
+            "VPS provider host leak": re.compile(r"\b" + "ovh" + r"\.us\b", re.IGNORECASE),
+            "IPv4 address literal": re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b"),
             "GitHub classic token": re.compile("ghp" + r"_[A-Za-z0-9]{20,}"),
             "GitHub fine-grained token": re.compile("github_pat" + r"_[A-Za-z0-9_]{20,}"),
-            "Google API key": re.compile("AIza" + r"[0-9A-Za-z_-]{16,}"),
-            "AWS access key": re.compile("AKIA" + r"[0-9A-Z]{16}"),
+            "Google API key": re.compile("AI" + "za" + r"[0-9A-Za-z_-]{16,}"),
+            "AWS access key": re.compile("AK" + "IA" + r"[0-9A-Z]{16}"),
             "API secret key": re.compile(r"\bsk" + r"-[A-Za-z0-9]{20,}"),
-            "private key material": re.compile("BEGIN " + r"(?:RSA |EC |OPENSSH )?PRIVATE KEY"),
+            "PEM key block": re.compile(
+                "BEGIN " + r"(?:RSA |EC |OPENSSH )?PRIVATE " + "KEY"
+            ),
         }
 
         for path in iter_repo_text_files():
@@ -486,6 +499,15 @@ class TestProfileRepo(unittest.TestCase):
             "scripts/verify.sh must use '#!/usr/bin/env bash'",
         )
         self.assertIn("set -euo pipefail", content)
+        allowlist_match = re.search(r"allowed\s*=\s*\{([^}]+)\}", content, re.DOTALL)
+        self.assertIsNotNone(allowlist_match, "scripts/verify.sh must define the allowed repo set")
+        assert allowlist_match is not None
+        script_allowed = set(re.findall(r'"([A-Za-z0-9_.-]+)"', allowlist_match.group(1)))
+        self.assertEqual(
+            script_allowed,
+            set(VERIFIED_PUBLIC_REPOS),
+            "scripts/verify.sh allowlist must stay identical to VERIFIED_PUBLIC_REPOS",
+        )
         proc = subprocess.run(
             ["bash", "-n", str(VERIFY_SCRIPT_PATH)],
             capture_output=True,

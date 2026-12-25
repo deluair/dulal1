@@ -6,13 +6,13 @@ cd "$ROOT_DIR"
 
 echo "[1/5] Checking shell syntax, Python syntax, and lint..."
 bash -n scripts/verify.sh
-python3 -m py_compile tests/test_profile_repo.py
+python3 -B -c "import ast, pathlib; ast.parse(pathlib.Path('tests/test_profile_repo.py').read_text(encoding='utf-8'))"
 if command -v ruff >/dev/null 2>&1; then
   ruff check --no-cache tests/
 fi
 
 echo "[2/5] Running automated test suite..."
-python3 -m unittest discover -s tests -p "test_*.py" -v
+python3 -B -m unittest discover -s tests -p "test_*.py" -v
 
 echo "[3/5] Running privacy, path-leak, secret, and hosted-CI checks..."
 python3 - <<'PY'
@@ -29,13 +29,16 @@ patterns = [
     ("Linux home path", re.compile(r"(?<![A-Za-z0-9_])/" + "home" + r"/")),
     ("external volume path", re.compile(r"(?<![A-Za-z0-9_])/" + "Volumes" + r"/")),
     ("Windows user path", re.compile(r"[A-Za-z]:\\" + "Users" + r"\\")),
+    ("mesh VPN keyword", re.compile(r"\b" + "tail" + r"scale\b", re.I)),
+    ("VPS provider host", re.compile(r"\b" + "ovh" + r"\.us\b", re.I)),
+    ("IPv4 address literal", re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")),
     ("secret token", re.compile(
         "(?:" + "ghp" + r"_[A-Za-z0-9]{20,}|"
         + "github_pat" + r"_[A-Za-z0-9_]{20,}|"
-        + "AIza" + r"[0-9A-Za-z_-]{16,}|"
-        + "AKIA" + r"[0-9A-Z]{16}|"
+        + "AI" + "za" + r"[0-9A-Za-z_-]{16,}|"
+        + "AK" + "IA" + r"[0-9A-Z]{16}|"
         + r"\bsk" + r"-[A-Za-z0-9]{20,}|"
-        + "BEGIN " + r"(?:RSA |EC |OPENSSH )?PRIVATE KEY)"
+        + "BEGIN " + r"(?:RSA |EC |OPENSSH )?PRIVATE " + "KEY)"
     )),
 ]
 
@@ -103,6 +106,7 @@ allowed = {
     "bangladesh-rice-seasons",
     "bangladesh-brick-kilns",
     "bangladesh-water-ml",
+    "bangladesh-1971-names",
 }
 
 readme = Path("README.md").read_text(encoding="utf-8")
