@@ -1,4 +1,4 @@
-"""Automated integrity, formatting, link, Mermaid, and hygiene tests for deluair/dulal1."""
+"""Automated integrity, formatting, link, Mermaid, benchmark, and hygiene tests for deluair/dulal1."""
 
 from __future__ import annotations
 
@@ -43,6 +43,7 @@ CANONICAL_URLS = (
     "https://github.com/deluair/bangla-llm-bench",
     "https://github.com/deluair/arec530-trade-policy-lab",
     "https://github.com/deluair/command-to-silicon",
+    "https://github.com/deluair/bd-gis-silicon",
     "https://github.com/deluair/bangladesh-1971-names",
     "https://linkedin.com/in/mddeluairhossen",
     "https://x.com/DeluairHossen",
@@ -64,6 +65,7 @@ VERIFIED_PUBLIC_REPOS = frozenset(
         "reghdfe-silicon",
         "hatalgebra-silicon",
         "covar-silicon",
+        "bd-gis-silicon",
         "econ-eval",
         "bd_gis",
         "bangladesh-rice-seasons",
@@ -71,6 +73,45 @@ VERIFIED_PUBLIC_REPOS = frozenset(
         "bangladesh-water-ml",
         "bangladesh-1971-names",
     }
+)
+
+# Build regex patterns programmatically so this test file never embeds literal trigger matches.
+HYGIENE_PATTERNS: dict[str, re.Pattern[str]] = {
+    "personal gmail leak": re.compile(
+        r"[A-Za-z0-9._%+-]+@" + "gmail" + r"\." + "com", re.IGNORECASE
+    ),
+    "macOS user path leak": re.compile(r"(?<![A-Za-z0-9_])/" + "Users" + r"/"),
+    "Linux home path leak": re.compile(r"(?<![A-Za-z0-9_])/" + "home" + r"/"),
+    "external volume path leak": re.compile(r"(?<![A-Za-z0-9_])/" + "Volumes" + r"/"),
+    "Windows user path leak": re.compile(r"[A-Za-z]:\\" + "Users" + r"\\"),
+    "local file URI leak": re.compile(r"\b" + "file" + r"://", re.IGNORECASE),
+    "mesh VPN keyword leak": re.compile(r"\b" + "tail" + r"scale\b", re.IGNORECASE),
+    "VPS provider host leak": re.compile(r"\b" + "ovh" + r"\.us\b", re.IGNORECASE),
+    "IPv4 address literal": re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b"),
+    "GitHub token": re.compile("gh[opsu]" + r"_[A-Za-z0-9]{20,}"),
+    "GitHub fine-grained token": re.compile("github_pat" + r"_[A-Za-z0-9_]{20,}"),
+    "Google API key": re.compile("AI" + "za" + r"[0-9A-Za-z_-]{16,}"),
+    "AWS access key": re.compile("AK" + "IA" + r"[0-9A-Z]{16}"),
+    "Slack token": re.compile("xox[baprs]" + r"-[A-Za-z0-9-]{10,}"),
+    "API secret key": re.compile(r"\bsk" + r"-[A-Za-z0-9_-]{20,}"),
+    "PEM key block": re.compile("BEGIN " + r"(?:RSA |EC |OPENSSH )?PRIVATE " + "KEY"),
+}
+
+HOSTED_INLINE_RE = re.compile(
+    r"^\s*runs-on\s*:\s*.*(?:ubuntu|macos|windows)-", re.IGNORECASE | re.MULTILINE
+)
+HOSTED_LIST_RE = re.compile(
+    r"^\s*runs-on\s*:\s*\n(?:\s*-\s*[^\n]+\n)*?\s*-\s*['\"]?(?:ubuntu|macos|windows)-",
+    re.IGNORECASE | re.MULTILINE,
+)
+AUTO_BLOCK_RE = re.compile(
+    r"^\s*(?:push|pull_request|pull_request_target|schedule|merge_group)\s*:",
+    re.MULTILINE,
+)
+AUTO_INLINE_RE = re.compile(
+    r"^\s*on\s*:\s*(?:\[[^\]]*\b(?:push|pull_request|pull_request_target|schedule|merge_group)\b[^\]]*\]|"
+    r"(?:push|pull_request|pull_request_target|schedule|merge_group)\b)",
+    re.MULTILINE,
 )
 
 
@@ -121,6 +162,46 @@ def github_heading_slug(heading: str) -> str:
     return slug
 
 
+def extract_deluair_slugs(text: str) -> set[str]:
+    """Extract normalized deluair/* repository slugs from GitHub, Pages, and shorthand refs."""
+    raw = set(
+        re.findall(
+            r"https?://github\.com/deluair/([A-Za-z0-9_.-]*[A-Za-z0-9_-])",
+            text,
+            re.IGNORECASE,
+        )
+    )
+    raw |= set(
+        re.findall(
+            r"https?://deluair\.github\.io/([A-Za-z0-9_.-]*[A-Za-z0-9_-])",
+            text,
+            re.IGNORECASE,
+        )
+    )
+    raw |= set(
+        re.findall(r"(?<![A-Za-z0-9_.-])deluair/([A-Za-z0-9_.-]*[A-Za-z0-9_-])", text)
+    )
+    return {slug.removesuffix(".git") for slug in raw}
+
+
+def has_billable_hosted_workflow(yaml_text: str) -> bool:
+    """Return True if a GitHub Actions workflow runs hosted runners on an automatic trigger."""
+    cleaned = "\n".join(re.sub(r"#.*$", "", line) for line in yaml_text.splitlines())
+    has_hosted = bool(HOSTED_INLINE_RE.search(cleaned) or HOSTED_LIST_RE.search(cleaned))
+    has_auto = bool(AUTO_BLOCK_RE.search(cleaned) or AUTO_INLINE_RE.search(cleaned))
+    return has_hosted and has_auto
+
+
+def scan_hygiene_violations(text: str) -> list[tuple[str, str]]:
+    """Return all (label, matched_text) privacy, path, or secret violations in text."""
+    hits: list[tuple[str, str]] = []
+    for label, regex in HYGIENE_PATTERNS.items():
+        match = regex.search(text)
+        if match:
+            hits.append((label, match.group(0)))
+    return hits
+
+
 def iter_repo_text_files() -> list[Path]:
     """Collect all non-ignored UTF-8 repository text files for hygiene scanning."""
     files: list[Path] = []
@@ -138,7 +219,7 @@ def iter_repo_text_files() -> list[Path]:
 
 
 class TestProfileRepo(unittest.TestCase):
-    """End-to-end checks for README quality, links, public safety, and local CI hygiene."""
+    """End-to-end checks for README quality, links, benchmarks, public safety, and local CI."""
 
     def setUp(self) -> None:
         self.readme_raw = README_PATH.read_bytes()
@@ -246,26 +327,141 @@ class TestProfileRepo(unittest.TestCase):
 
     def test_silicon_empirical_benchmark_honesty(self) -> None:
         text = self.readme_prose
-        for required_fact in ("62 matched kernels", "0.990x", "0.957x", "-O3 -mcpu=native"):
+        required_facts = (
+            "66/66",
+            "70/70",
+            "0.999x",
+            "0.9926x",
+            "0.9935x",
+            "[0.976x, 1.026x]",
+            "[0.979x, 1.026x]",
+            "579",
+            "eor.16b -> movi.2d #0",
+            "0/70` `-ffast-math",
+            "-O3 -mcpu=native",
+            "0.986x",
+            "1.19x–3.97x",
+        )
+        for required_fact in required_facts:
             self.assertIn(
                 required_fact,
                 text,
-                f"Expected verified Dec 2026 silicon benchmark finding '{required_fact}' in README.md",
+                f"Expected verified Dec 25, 2026 Apple M5 Max census fact '{required_fact}' in README.md",
             )
-        self.assertRegex(
+        self.assertIn(
+            "0/66` clear wins",
             text,
-            r"`0` clear wins surviving fair algorithmic C",
-            "README.md must preserve the honest zero-clear-wins finding against fair C",
+            "README.md must preserve the honest 0/66 clear-wins finding on the primary suite",
         )
+        self.assertIn(
+            "0/70` clear wins",
+            text,
+            "README.md must preserve the honest 0/70 clear-wins finding across the full fleet",
+        )
+        for stale_wave1 in ("62 matched kernels", "0.990x", "0.957x"):
+            self.assertNotIn(
+                stale_wave1,
+                text,
+                f"Superseded Wave-1 silicon benchmark figure '{stale_wave1}' must not remain in README.md",
+            )
+
+    def test_silicon_census_arithmetic_invariants(self) -> None:
+        text = self.readme_prose
+
+        # Verify public *-silicon breakdown: 66 primary + 3 public precursors = 69 repos
+        pub_match = re.search(
+            r"`(\d+)` public `\*-silicon` repositories \([^\n]*`(\d+)` primary domain repositories "
+            r"plus `(\d+)` public founding precursors[^\n]*`(\d+)` core kernels[^\n]*`(\d+)` kernels",
+            text,
+        )
+        self.assertIsNotNone(pub_match, "Expected explicit public *-silicon repository breakdown")
+        assert pub_match is not None
+        pub_total, primary_n, pub_pre, core_k, total_k = (int(g) for g in pub_match.groups())
+        self.assertEqual(primary_n + pub_pre, pub_total)
+        # 1 core repo carries core_k kernels; remaining (pub_total - 1) repos carry 1 kernel each.
+        self.assertEqual(core_k + (pub_total - 1), total_k)
+
+        # Verify N=66 primary suite tier sum and IQR ordering
+        suite_match = re.search(
+            r"66/66` primary public suite\*\*, median \*\*`([0-9.]+)x`\*\*, geometric mean "
+            r"\*\*`([0-9.]+)x`\*\*[^[]*\[([0-9.]+)x,\s*([0-9.]+)x\]`\*\* "
+            r"\(`(\d+)` ties, `(\d+)` modest, `(\d+)` LLVM, and \*\*`(\d+)/(\d+)` clear wins",
+            text,
+        )
+        self.assertIsNotNone(suite_match, "Expected N=66 suite statistics block in README.md")
+        assert suite_match is not None
+        med66, geo66, q1_66, q3_66 = (float(suite_match.group(i)) for i in range(1, 5))
+        ties66, mod66, llvm66, clr66, denom66 = (int(suite_match.group(i)) for i in range(5, 10))
+        self.assertEqual(denom66, primary_n)
+        self.assertEqual(ties66 + mod66 + llvm66 + clr66, denom66)
+        self.assertLessEqual(q1_66, med66)
+        self.assertLessEqual(med66, q3_66)
+        self.assertLessEqual(q1_66, geo66)
+        self.assertLessEqual(geo66, q3_66)
+
+        # Verify N=70 complete fleet count (66 + 4 = 70) and tighter IQR ordering
+        fleet_match = re.search(
+            r"70/70` All-Silicon Fleet\*\* \(`(\d+)` primary plus `(\d+)` founding precursors[^)]*\), "
+            r"median \*\*`([0-9.]+)x`\*\*, geometric mean \*\*`([0-9.]+)x`\*\*, "
+            r"IQR \*\*`\[([0-9.]+)x,\s*([0-9.]+)x\]`\*\*",
+            text,
+        )
+        self.assertIsNotNone(fleet_match, "Expected N=70 complete fleet statistics block in README.md")
+        assert fleet_match is not None
+        f_primary, f_pre = int(fleet_match.group(1)), int(fleet_match.group(2))
+        med70, geo70, q1_70, q3_70 = (float(fleet_match.group(i)) for i in range(3, 7))
+        self.assertEqual(f_primary + f_pre, 70)
+        self.assertEqual(f_primary, primary_n)
+        self.assertLessEqual(q1_70, med70)
+        self.assertLessEqual(med70, q3_70)
+        self.assertLessEqual(q1_70, geo70)
+        self.assertLessEqual(geo70, q3_70)
+        self.assertLess(q3_70 - q1_70, q3_66 - q1_66)
+
+    def test_primary_source_vintages_and_regulatory_currency(self) -> None:
+        text = self.readme_prose
+
+        # Live verification date must be pinned to 2026-12-25.
+        self.assertIn("2026-12-25", text)
+
+        # TradeWeave inclusive span arithmetic: 1996-2024 => 29 years; HS96 < extended catalogue.
+        tw_span = re.search(r"`(\d{4})–(\d{4})`, (\d+)-year HS96 core", text)
+        self.assertIsNotNone(tw_span, "Expected TradeWeave BACI HS96 year span")
+        assert tw_span is not None
+        start_yr, end_yr, years = (int(g) for g in tw_span.groups())
+        self.assertEqual(end_yr - start_yr + 1, years)
+        tw_codes = re.search(
+            r"([\d,]+) HS96 codes and ([\d,]+) HS96–HS22 catalogue codes", text
+        )
+        self.assertIsNotNone(tw_codes, "Expected TradeWeave product catalogue counts")
+        assert tw_codes is not None
+        hs96_n = int(tw_codes.group(1).replace(",", ""))
+        ext_n = int(tw_codes.group(2).replace(",", ""))
+        self.assertLess(hs96_n, ext_n)
+
+        # FinObservatory verified live counts (2026Q3 FDIC bank panel).
+        for snippet in ("4,891 historical crisis events", "4,199 scored insured US banks (`2026Q3`)", "242 country profiles", "90 structured analyst tools"):
+            self.assertIn(snippet, text)
+
+        # BBS FY 2025-26 Final Rice benchmark: Boro strictly below total, >50% share.
+        rice_match = re.search(r"`([0-9.]+) MMT` total, `([0-9.]+) MMT` Boro", text)
+        self.assertIsNotNone(rice_match, "Expected BBS FY 2025-26 rice benchmark in README.md")
+        assert rice_match is not None
+        total_mmt, boro_mmt = float(rice_match.group(1)), float(rice_match.group(2))
+        self.assertGreater(total_mmt, boro_mmt)
+        self.assertGreater(boro_mmt / total_mmt, 0.50)
+
+        # Regulatory currency: Federal Reserve SR 26-2 superseded SR 11-7 and SR 21-8 on 2026-04-17.
+        self.assertIn("SR 26-2", text)
+        for superseded in ("SR 11-7", "SR 21-8"):
+            self.assertNotIn(
+                superseded,
+                text,
+                f"Superseded Federal Reserve guidance '{superseded}' must not appear in README.md",
+            )
 
     def test_public_profile_safety_allowlist(self) -> None:
-        url_slugs = set(
-            re.findall(r"https://github\.com/deluair/([A-Za-z0-9_.-]+)", self.readme_text)
-        )
-        prose_slugs = set(
-            re.findall(r"(?<![A-Za-z0-9_.-])deluair/([A-Za-z0-9_.-]+)", self.readme_text)
-        )
-        referenced = url_slugs | prose_slugs
+        referenced = extract_deluair_slugs(self.readme_text)
         self.assertTrue(referenced, "Expected public deluair/* repository references in README.md")
 
         unexpected = sorted(referenced - VERIFIED_PUBLIC_REPOS)
@@ -305,6 +501,41 @@ class TestProfileRepo(unittest.TestCase):
                 f"Internal or private-infrastructure term '{term}' found in public README.md",
             )
 
+    def test_repository_count_and_allowlist_invariants(self) -> None:
+        referenced = extract_deluair_slugs(self.readme_text)
+        unused_allowlist = sorted(VERIFIED_PUBLIC_REPOS - referenced)
+        self.assertFalse(
+            unused_allowlist,
+            f"Unused entries in VERIFIED_PUBLIC_REPOS should be pruned or linked: {unused_allowlist}",
+        )
+
+        total_match = re.search(r"`(\d+)` non-fork public repositories", self.readme_prose)
+        self.assertIsNotNone(total_match, "Expected verified non-fork public repository count")
+        assert total_match is not None
+        public_total = int(total_match.group(1))
+        silicon_public = 69
+        non_silicon_referenced = [r for r in referenced if not r.endswith("-silicon")]
+        self.assertGreaterEqual(
+            public_total,
+            silicon_public + len(non_silicon_referenced),
+            "Declared total public repos must be >= public silicon repos + referenced non-silicon repos",
+        )
+
+    def test_allowlist_extractor_edge_cases(self) -> None:
+        sample = (
+            "See https://github.com/deluair/hidalgo.git, "
+            "https://github.com/deluair/opensam/blob/main/README.md#top, "
+            "http://github.com/deluair/bd_gis?tab=readme, "
+            "https://deluair.github.io/arec530-trade-policy-lab/, "
+            "and shorthand deluair/dulal1. Ignore notdeluair/secret-repo."
+        )
+        extracted = extract_deluair_slugs(sample)
+        self.assertEqual(
+            extracted,
+            {"hidalgo", "opensam", "bd_gis", "arec530-trade-policy-lab", "dulal1"},
+        )
+        self.assertEqual(extract_deluair_slugs(""), set())
+
     def test_mermaid_blocks_syntax(self) -> None:
         blocks = extract_fenced_blocks(self.readme_text, "mermaid")
         self.assertGreaterEqual(len(blocks), 1, "README.md must include a Mermaid diagram")
@@ -337,6 +568,33 @@ class TestProfileRepo(unittest.TestCase):
                             inner.startswith('"') and inner.endswith('"'),
                             f"Mermaid label with special characters must be quoted: {line}",
                         )
+
+    def test_mermaid_graph_connectivity_and_parser_edge_cases(self) -> None:
+        blocks = extract_fenced_blocks(self.readme_text, "mermaid")
+        self.assertEqual(len(blocks), 1)
+        block = blocks[0]
+
+        declared = set(re.findall(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\[", block, re.MULTILINE))
+        edges = re.findall(
+            r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*(?:-->|---|-\.->|==>)\s*([A-Za-z_][A-Za-z0-9_]*)",
+            block,
+            re.MULTILINE,
+        )
+        self.assertTrue(declared, "Mermaid flowchart must declare nodes")
+        self.assertTrue(edges, "Mermaid flowchart must declare edges")
+
+        edge_nodes = {node for pair in edges for node in pair}
+        self.assertEqual(
+            edge_nodes,
+            declared,
+            f"Orphan or undeclared Mermaid nodes: declared={sorted(declared)}, edges={sorted(edge_nodes)}",
+        )
+
+        # Edge-case verification of Markdown helpers
+        self.assertEqual(github_heading_slug("  Scope & Limitations (2026)! "), "scope-limitations-2026")
+        self.assertEqual(strip_fenced_code_blocks("a\n```py\nx = 1\n```\nb"), "a\nb")
+        self.assertEqual(extract_fenced_blocks("```MERMAID\nflowchart LR\n```", "mermaid"), ["flowchart LR"])
+        self.assertEqual(extract_fenced_blocks("plain text only", "mermaid"), [])
 
     def test_canonical_links_and_targets(self) -> None:
         links = re.findall(r"\[([^\]]+)\]\(([^)]+)\)", self.readme_prose)
@@ -424,7 +682,9 @@ class TestProfileRepo(unittest.TestCase):
                     r"^\|(?:\s*:?-{3,}:?\s*\|)+$",
                     f"Malformed Markdown divider row in table #{table_count}: {table_lines[1]}",
                 )
-                col_counts = [len([c for c in row.strip("|").split("|")]) for row in table_lines]
+                col_counts = [
+                    len(re.split(r"(?<!\\)\|", row.strip("|"))) for row in table_lines
+                ]
                 self.assertEqual(
                     len(set(col_counts)),
                     1,
@@ -435,57 +695,75 @@ class TestProfileRepo(unittest.TestCase):
         self.assertGreaterEqual(table_count, 1, "README.md must include the Flagship Platforms table")
 
     def test_privacy_path_and_secret_hygiene(self) -> None:
-        # Build regex patterns programmatically so this test file never embeds literal matches.
-        patterns = {
-            "personal gmail leak": re.compile(
-                r"[A-Za-z0-9._%+-]+@" + "gmail" + r"\." + "com", re.IGNORECASE
-            ),
-            "macOS user path leak": re.compile(r"(?<![A-Za-z0-9_])/" + "Users" + r"/"),
-            "Linux home path leak": re.compile(r"(?<![A-Za-z0-9_])/" + "home" + r"/"),
-            "external volume path leak": re.compile(r"(?<![A-Za-z0-9_])/" + "Volumes" + r"/"),
-            "Windows user path leak": re.compile(r"[A-Za-z]:\\" + "Users" + r"\\"),
-            "mesh VPN keyword leak": re.compile(r"\b" + "tail" + r"scale\b", re.IGNORECASE),
-            "VPS provider host leak": re.compile(r"\b" + "ovh" + r"\.us\b", re.IGNORECASE),
-            "IPv4 address literal": re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b"),
-            "GitHub classic token": re.compile("ghp" + r"_[A-Za-z0-9]{20,}"),
-            "GitHub fine-grained token": re.compile("github_pat" + r"_[A-Za-z0-9_]{20,}"),
-            "Google API key": re.compile("AI" + "za" + r"[0-9A-Za-z_-]{16,}"),
-            "AWS access key": re.compile("AK" + "IA" + r"[0-9A-Z]{16}"),
-            "API secret key": re.compile(r"\bsk" + r"-[A-Za-z0-9]{20,}"),
-            "PEM key block": re.compile(
-                "BEGIN " + r"(?:RSA |EC |OPENSSH )?PRIVATE " + "KEY"
-            ),
-        }
-
         for path in iter_repo_text_files():
             text = path.read_text(encoding="utf-8")
             rel = path.relative_to(REPO_ROOT)
-            for label, regex in patterns.items():
-                match = regex.search(text)
-                self.assertIsNone(
-                    match,
-                    f"Detected {label} in {rel}: {match.group(0) if match else ''}",
-                )
+            violations = scan_hygiene_violations(text)
+            self.assertFalse(
+                violations,
+                f"Detected hygiene violation(s) in {rel}: {violations}",
+            )
+
+    def test_secret_and_leak_scanner_edge_cases(self) -> None:
+        # Dynamically assemble synthetic leak fixtures so no literal leaks exist in source.
+        synthetic_cases = {
+            "personal gmail leak": "contact: alice@" + "gmail" + ".com",
+            "macOS user path leak": "path=/" + "Users" + "/alice/project",
+            "Linux home path leak": "path=/" + "home" + "/alice/project",
+            "Windows user path leak": "C:\\" + "Users" + "\\alice\\repo",
+            "local file URI leak": "link=" + "file" + ":///tmp/test.md",
+            "IPv4 address literal": "host=10.20." + "30.40",
+            "GitHub token": "gh" + "o_" + "A" * 24,
+            "API secret key": "sk" + "-ant-" + "api03_" + "B" * 20,
+            "Slack token": "xox" + "b-" + "1234567890-abcdef",
+        }
+        for expected_label, payload in synthetic_cases.items():
+            labels = {label for label, _ in scan_hygiene_violations(payload)}
+            self.assertIn(
+                expected_label,
+                labels,
+                f"Scanner failed to catch synthetic '{expected_label}' payload",
+            )
+        self.assertEqual(
+            scan_hygiene_violations("Clean public README with https://deluair.com and SR 26-2."),
+            [],
+        )
 
     def test_zero_billable_hosted_github_workflows(self) -> None:
         workflows_dir = REPO_ROOT / ".github" / "workflows"
         if not workflows_dir.exists():
             return
 
-        hosted_runner_re = re.compile(
-            r"runs-on\s*:\s*.*(?:ubuntu|macos|windows)-", re.IGNORECASE
-        )
-        auto_trigger_re = re.compile(
-            r"^\s*(?:push|pull_request|schedule|merge_group)\s*:", re.MULTILINE
-        )
-
         for wf in sorted(workflows_dir.glob("*.y*ml")):
             content = wf.read_text(encoding="utf-8")
-            if hosted_runner_re.search(content):
-                self.assertIsNone(
-                    auto_trigger_re.search(content),
-                    f"Workflow {wf.name} uses a billable hosted runner on an automatic trigger",
-                )
+            self.assertFalse(
+                has_billable_hosted_workflow(content),
+                f"Workflow {wf.name} uses a billable hosted runner on an automatic trigger",
+            )
+
+    def test_hosted_ci_detector_edge_cases(self) -> None:
+        billable_samples = [
+            "on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n",
+            "on: [push, pull_request]\njobs:\n  test:\n    runs-on: macos-15\n",
+            "on:\n  pull_request_target:\njobs:\n  test:\n    runs-on:\n      - windows-latest\n",
+            "on:\n  schedule:\n    - cron: '0 0 * * *'\njobs:\n  test:\n    runs-on: ubuntu-24.04\n",
+        ]
+        for idx, sample in enumerate(billable_samples, start=1):
+            self.assertTrue(
+                has_billable_hosted_workflow(sample),
+                f"Failed to detect billable hosted workflow sample #{idx}",
+            )
+
+        safe_samples = [
+            "on: workflow_dispatch\njobs:\n  test:\n    runs-on: ubuntu-latest\n",
+            "on: push\njobs:\n  test:\n    runs-on: [self-hosted, macOS]\n",
+            "on: push\njobs:\n  test:\n    # runs-on: ubuntu-latest\n    runs-on: self-hosted\n",
+        ]
+        for idx, sample in enumerate(safe_samples, start=1):
+            self.assertFalse(
+                has_billable_hosted_workflow(sample),
+                f"False positive on safe workflow sample #{idx}",
+            )
 
     def test_verify_script_contract(self) -> None:
         self.assertTrue(VERIFY_SCRIPT_PATH.is_file(), "scripts/verify.sh must exist")

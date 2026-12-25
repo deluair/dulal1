@@ -6,7 +6,24 @@ cd "$ROOT_DIR"
 
 echo "[1/5] Checking shell syntax, Python syntax, and lint..."
 bash -n scripts/verify.sh
-python3 -B -c "import ast, pathlib; ast.parse(pathlib.Path('tests/test_profile_repo.py').read_text(encoding='utf-8'))"
+python3 -B - <<'PY'
+import ast
+import os
+from pathlib import Path
+
+root = Path.cwd()
+skip_dirs = {".git", "__pycache__", ".pytest_cache", ".ruff_cache", ".mypy_cache"}
+checked = 0
+for cur, dirs, files in os.walk(root):
+    dirs[:] = sorted(d for d in dirs if d not in skip_dirs)
+    for name in sorted(files):
+        if name.endswith(".py"):
+            p = Path(cur) / name
+            ast.parse(p.read_text(encoding="utf-8"), filename=str(p.relative_to(root)))
+            checked += 1
+if checked == 0:
+    raise SystemExit("FAIL: expected at least one Python file to syntax-check")
+PY
 if command -v ruff >/dev/null 2>&1; then
   ruff check --no-cache tests/
 fi
@@ -15,7 +32,7 @@ echo "[2/5] Running automated test suite..."
 python3 -B -m unittest discover -s tests -p "test_*.py" -v
 
 echo "[3/5] Running privacy, path-leak, secret, and hosted-CI checks..."
-python3 - <<'PY'
+python3 -B - <<'PY'
 import os
 import re
 import sys
@@ -29,15 +46,17 @@ patterns = [
     ("Linux home path", re.compile(r"(?<![A-Za-z0-9_])/" + "home" + r"/")),
     ("external volume path", re.compile(r"(?<![A-Za-z0-9_])/" + "Volumes" + r"/")),
     ("Windows user path", re.compile(r"[A-Za-z]:\\" + "Users" + r"\\")),
+    ("local file URI", re.compile(r"\b" + "file" + r"://", re.I)),
     ("mesh VPN keyword", re.compile(r"\b" + "tail" + r"scale\b", re.I)),
     ("VPS provider host", re.compile(r"\b" + "ovh" + r"\.us\b", re.I)),
     ("IPv4 address literal", re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")),
     ("secret token", re.compile(
-        "(?:" + "ghp" + r"_[A-Za-z0-9]{20,}|"
+        "(?:" + "gh[opsu]" + r"_[A-Za-z0-9]{20,}|"
         + "github_pat" + r"_[A-Za-z0-9_]{20,}|"
         + "AI" + "za" + r"[0-9A-Za-z_-]{16,}|"
         + "AK" + "IA" + r"[0-9A-Z]{16}|"
-        + r"\bsk" + r"-[A-Za-z0-9]{20,}|"
+        + "xox[baprs]" + r"-[A-Za-z0-9-]{10,}|"
+        + r"\bsk" + r"-[A-Za-z0-9_-]{20,}|"
         + "BEGIN " + r"(?:RSA |EC |OPENSSH )?PRIVATE " + "KEY)"
     )),
 ]
@@ -67,11 +86,25 @@ if re.search(r"\b(?:\d{1,3}\.){3}\d{1,3}\b", readme):
 
 wf_dir = root / ".github" / "workflows"
 if wf_dir.exists():
-    hosted_rx = re.compile(r"runs-on\s*:\s*.*(?:ubuntu|macos|windows)-", re.I)
-    auto_rx = re.compile(r"^\s*(?:push|pull_request|schedule|merge_group)\s*:", re.M)
+    hosted_inline_rx = re.compile(r"^\s*runs-on\s*:\s*.*(?:ubuntu|macos|windows)-", re.I | re.M)
+    hosted_list_rx = re.compile(
+        r"^\s*runs-on\s*:\s*\n(?:\s*-\s*[^\n]+\n)*?\s*-\s*['\"]?(?:ubuntu|macos|windows)-",
+        re.I | re.M,
+    )
+    auto_block_rx = re.compile(
+        r"^\s*(?:push|pull_request|pull_request_target|schedule|merge_group)\s*:", re.M
+    )
+    auto_inline_rx = re.compile(
+        r"^\s*on\s*:\s*(?:\[[^\]]*\b(?:push|pull_request|pull_request_target|schedule|merge_group)\b[^\]]*\]|"
+        r"(?:push|pull_request|pull_request_target|schedule|merge_group)\b)",
+        re.M,
+    )
     for wf in sorted(wf_dir.glob("*.y*ml")):
-        body = wf.read_text(encoding="utf-8")
-        if hosted_rx.search(body) and auto_rx.search(body):
+        raw_body = wf.read_text(encoding="utf-8")
+        cleaned = "\n".join(re.sub(r"#.*$", "", ln) for ln in raw_body.splitlines())
+        has_hosted = bool(hosted_inline_rx.search(cleaned) or hosted_list_rx.search(cleaned))
+        has_auto = bool(auto_block_rx.search(cleaned) or auto_inline_rx.search(cleaned))
+        if has_hosted and has_auto:
             errors.append(f".github/workflows/{wf.name}: billable automatic hosted runner")
 
 if errors:
@@ -84,7 +117,7 @@ print("PASS: zero privacy leaks, hardcoded paths, emails, IPs, secrets, or billa
 PY
 
 echo "[4/5] Verifying public-repository allowlist in README.md..."
-python3 - <<'PY'
+python3 -B - <<'PY'
 import re
 import sys
 from pathlib import Path
@@ -101,6 +134,7 @@ allowed = {
     "reghdfe-silicon",
     "hatalgebra-silicon",
     "covar-silicon",
+    "bd-gis-silicon",
     "econ-eval",
     "bd_gis",
     "bangladesh-rice-seasons",
@@ -110,8 +144,10 @@ allowed = {
 }
 
 readme = Path("README.md").read_text(encoding="utf-8")
-slugs = set(re.findall(r"https://github\.com/deluair/([A-Za-z0-9_.-]+)", readme))
-slugs |= set(re.findall(r"(?<![A-Za-z0-9_.-])deluair/([A-Za-z0-9_.-]+)", readme))
+raw_slugs = set(re.findall(r"https?://github\.com/deluair/([A-Za-z0-9_.-]*[A-Za-z0-9_-])", readme, re.I))
+raw_slugs |= set(re.findall(r"https?://deluair\.github\.io/([A-Za-z0-9_.-]*[A-Za-z0-9_-])", readme, re.I))
+raw_slugs |= set(re.findall(r"(?<![A-Za-z0-9_.-])deluair/([A-Za-z0-9_.-]*[A-Za-z0-9_-])", readme))
+slugs = {s.removesuffix(".git") for s in raw_slugs}
 
 unexpected = sorted(slugs - allowed)
 if unexpected:
@@ -123,20 +159,30 @@ PY
 
 if [[ "${CHECK_LIVE_URLS:-0}" == "1" ]]; then
   echo "[5/5] Probing external HTTPS links in README.md (CHECK_LIVE_URLS=1)..."
-  python3 - <<'PY'
+  python3 -B - <<'PY'
 import concurrent.futures
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 
 readme = Path("README.md").read_text(encoding="utf-8")
-urls = sorted(set(re.findall(r"\]\((https://[^)]+)\)", readme)))
+md_urls = re.findall(r"\]\((https?://[^)\s]+)\)", readme)
+auto_urls = re.findall(r"<(https?://[^>\s]+)>", readme)
+urls = sorted(set(md_urls + auto_urls))
+non_https = [u for u in urls if not u.startswith("https://")]
+if non_https:
+    print(f"FAIL: non-HTTPS URLs found in README.md: {non_https}", file=sys.stderr)
+    sys.exit(1)
+
+RETRYABLE_HTTP = {429, 500, 502, 503, 504}
 
 def probe(url: str) -> tuple[str, int | None, str | None]:
     last_err = None
-    for _ in range(2):
+    last_code = None
+    for attempt in range(2):
         req = urllib.request.Request(
             url,
             headers={"User-Agent": "Mozilla/5.0 (compatible; dulal1-link-check/1.0)"},
@@ -149,10 +195,17 @@ def probe(url: str) -> tuple[str, int | None, str | None]:
                     return (url, resp.status, f"redirected to login ({final_url})")
                 return (url, resp.status, None)
         except urllib.error.HTTPError as exc:
-            return (url, exc.code, f"HTTP {exc.code}")
+            last_code = exc.code
+            last_err = f"HTTP {exc.code}"
+            if exc.code in RETRYABLE_HTTP and attempt == 0:
+                time.sleep(0.5)
+                continue
+            return (url, exc.code, last_err)
         except Exception as exc:  # noqa: BLE001
             last_err = str(exc)
-    return (url, None, f"ERROR ({last_err})")
+            if attempt == 0:
+                time.sleep(0.5)
+    return (url, last_code, f"ERROR ({last_err})")
 
 failures = []
 with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
